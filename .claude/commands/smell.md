@@ -1,7 +1,7 @@
 ---
 description: Scan git diff vs target branch for code smells (Clean Code + GoF + Python catalog)
 argument-hint: "[target-branch]"
-allowed-tools: Bash(git:*), Read, Grep, Glob
+allowed-tools: Bash, Read, Grep, Glob
 ---
 
 # /smell — Code smell review
@@ -14,31 +14,35 @@ You are running a 5-step code-smell review. Follow the steps **in order**. Do no
 
 The diff below has already been collected. Read it carefully before proceeding. It contains both the committed changes vs the base (3-dot `base...HEAD`) **and** the working-tree changes (staged + unstaged).
 
-!`bash -c '
-BASE="$1"
-if [ -z "$BASE" ]; then
-  BASE=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed "s@^refs/remotes/@@")
-  [ -z "$BASE" ] && BASE="origin/main"
-  git rev-parse "$BASE" >/dev/null 2>&1 || BASE="main"
+```!
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "ERROR: not inside a git repository. Run /smell from within a git repo."
+else
+  BASE="$ARGUMENTS"
+  if [ -z "$BASE" ]; then
+    BASE=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed "s@^refs/remotes/@@")
+    [ -z "$BASE" ] && BASE="origin/main"
+    git rev-parse "$BASE" >/dev/null 2>&1 || BASE="main"
+  fi
+  if ! git rev-parse "$BASE" >/dev/null 2>&1; then
+    echo "ERROR: base '$BASE' not found. Pass an explicit branch: /smell <branch>"
+  else
+    echo "===== BASE: $BASE ====="
+    echo
+    echo "----- Stat (committed vs $BASE) -----"
+    git diff --stat "$BASE"...HEAD
+    echo
+    echo "----- Stat (working tree, staged+unstaged) -----"
+    git diff --stat HEAD
+    echo
+    echo "===== Committed diff (vs $BASE, -U10) ====="
+    git diff -U10 "$BASE"...HEAD
+    echo
+    echo "===== Working-tree diff (staged + unstaged, -U10) ====="
+    git diff -U10 HEAD
+  fi
 fi
-if ! git rev-parse "$BASE" >/dev/null 2>&1; then
-  echo "ERROR: base $BASE not found. Pass an explicit branch: /smell <branch>"
-  exit 1
-fi
-echo "===== BASE: $BASE ====="
-echo
-echo "----- Stat (committed vs $BASE) -----"
-git diff --stat "$BASE"...HEAD || true
-echo
-echo "----- Stat (working tree, staged+unstaged) -----"
-git diff --stat HEAD || true
-echo
-echo "===== Committed diff (vs $BASE, -U10) ====="
-git diff -U10 "$BASE"...HEAD || true
-echo
-echo "===== Working-tree diff (staged + unstaged, -U10) ====="
-git diff -U10 HEAD || true
-' -- "$ARGUMENTS"`
+```
 
 ---
 
