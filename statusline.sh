@@ -50,8 +50,17 @@ compute_line() {
     # Normalize to absolute for comparison
     case "$gd" in /*) ;; *) gd="$cwd/$gd";; esac
     case "$cd_path" in /*) ;; *) cd_path="$cwd/$cd_path";; esac
+    # Canonicalize (resolve ".." and symlinks) before comparing: from a repo
+    # SUBDIRECTORY git answers --git-dir absolute but --git-common-dir
+    # relative ("../.git"), so the raw strings differ for the same directory
+    # and the main checkout gets misread as a worktree ("+wt:.git"). Both
+    # paths are directories, so cd + pwd -P canonicalizes without needing
+    # realpath. On any canonicalization failure, fall back to no worktree
+    # tag rather than a wrong one.
+    gd=$(cd "$gd" 2>/dev/null && pwd -P)
+    cd_path=$(cd "$cd_path" 2>/dev/null && pwd -P)
     git_seg="$branch"
-    if [ "$gd" != "$cd_path" ]; then
+    if [ -n "$gd" ] && [ -n "$cd_path" ] && [ "$gd" != "$cd_path" ]; then
       local wt
       wt=$(basename "$gd")
       git_seg="$branch +wt:$wt"
