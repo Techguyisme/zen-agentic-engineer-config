@@ -35,11 +35,22 @@ else
     echo "----- Stat (working tree, staged+unstaged) -----"
     git diff --stat HEAD
     echo
+    MAX_DIFF_LINES=3000
+    committed_lines=$(git diff -U10 "$BASE"...HEAD | wc -l | tr -d ' ')
+    worktree_lines=$(git diff -U10 HEAD | wc -l | tr -d ' ')
     echo "===== Committed diff (vs $BASE, -U10) ====="
-    git diff -U10 "$BASE"...HEAD
+    git diff -U10 "$BASE"...HEAD | head -n "$MAX_DIFF_LINES"
+    if [ "$committed_lines" -gt "$MAX_DIFF_LINES" ]; then
+      echo
+      echo "*** WARNING: COMMITTED DIFF TRUNCATED at $MAX_DIFF_LINES of $committed_lines lines — coverage is PARTIAL ***"
+    fi
     echo
     echo "===== Working-tree diff (staged + unstaged, -U10) ====="
-    git diff -U10 HEAD
+    git diff -U10 HEAD | head -n "$MAX_DIFF_LINES"
+    if [ "$worktree_lines" -gt "$MAX_DIFF_LINES" ]; then
+      echo
+      echo "*** WARNING: WORKING-TREE DIFF TRUNCATED at $MAX_DIFF_LINES of $worktree_lines lines — coverage is PARTIAL ***"
+    fi
   fi
 fi
 ```
@@ -202,6 +213,15 @@ Walk every hunk. For each issue you find, cite **exactly one** catalog ID from t
 - **LOW** — minor; in-passing fix
 - **NIT** — style preference, no real cost
 
+### Gate rule
+
+The report ends with a machine-checkable verdict as its **final line**, exactly one of:
+
+- `VERDICT: FAIL` — if there is at least one BLOCKER finding, **or** any `*** WARNING: ... TRUNCATED ...` line appears in the Step 1 output (partial coverage cannot pass a gate).
+- `VERDICT: PASS` — otherwise.
+
+No other text after the verdict line.
+
 Sort findings by severity (desc), then by file path. Emit **exactly this structure** as your final response:
 
 ````markdown
@@ -229,8 +249,10 @@ Sort findings by severity (desc), then by file path. Emit **exactly this structu
 
 ## Synthesis
 <one paragraph: dominant theme of the diff and the top 3 actions to take before merge>
+
+VERDICT: <PASS|FAIL per the Gate rule>
 ````
 
-If the diff has no findings, emit the same structure with an empty Findings section and an explicit "No catalog findings on this diff." line, plus the Synthesis paragraph.
+If the diff has no findings, emit the same structure with an empty Findings section and an explicit "No catalog findings on this diff." line, plus the Synthesis paragraph and the verdict line.
 
 Begin now with Step 2.
