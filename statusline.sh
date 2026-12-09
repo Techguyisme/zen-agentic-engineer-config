@@ -128,11 +128,12 @@ compute_line() {
   max_s=$(fmt_k "$ctx_max")
   # used_percentage is measured against Claude Code's auto-compact window, not
   # against context_window_size (2026-12-09: 250k tokens in a 1000k window
-  # reported 63%), so the percent and the token fraction are labelled apart.
+  # reported 63%), so the token fraction would contradict it and is left out:
+  # the percent alone says how much is used before auto-compact.
   # Only the inline fallback percent is the fraction itself.
   local ctx_seg
   if [ -n "$pct_pre" ]; then
-    ctx_seg=$(printf '[%s] %d%% to compact (%s of %s max)' "$bar" "$pct" "$used_s" "$max_s")
+    ctx_seg=$(printf '[%s] %d%% used' "$bar" "$pct")
   else
     ctx_seg=$(printf '[%s] %d%% (%s/%s)' "$bar" "$pct" "$used_s" "$max_s")
   fi
