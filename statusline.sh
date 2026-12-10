@@ -123,36 +123,19 @@ compute_line() {
   for ((i=0; i<filled; i++)); do bar="${bar}█"; done
   for ((i=0; i<empty;  i++)); do bar="${bar}░"; done
 
-  local used_s max_s
-  used_s=$(fmt_k "$used")
-  max_s=$(fmt_k "$ctx_max")
   # used_percentage is measured against Claude Code's auto-compact window, not
   # against context_window_size (2026-12-09: 250k tokens in a 1000k window
   # reported 63%), so the token fraction would contradict it and is left out:
   # the percent alone says how much is used before auto-compact.
-  # Only the inline fallback percent is the fraction itself.
+  # Before a session's first reply used_percentage is absent and the percent
+  # is the inline fraction (normally 0); the wording stays the same.
   local ctx_seg
-  if [ -n "$pct_pre" ]; then
-    ctx_seg=$(printf '[%s] %d%% used' "$bar" "$pct")
-  else
-    ctx_seg=$(printf '[%s] %d%% (%s/%s)' "$bar" "$pct" "$used_s" "$max_s")
-  fi
+  ctx_seg=$(printf '[%s] %d%% used' "$bar" "$pct")
 
   if [ -n "$git_seg" ]; then
     printf '%s  │  %s  │  %s\n' "$slug" "$git_seg" "$ctx_seg"
   else
     printf '%s  │  %s\n' "$slug" "$ctx_seg"
-  fi
-}
-
-# 1234 -> "1k", 999 -> "999". Non-numeric input renders as 0.
-fmt_k() {
-  local n="$1"
-  case "$n" in *[!0-9]*|"") n=0 ;; esac
-  if [ "$n" -ge 1000 ]; then
-    awk -v n="$n" 'BEGIN { printf("%.0fk", n/1000) }'
-  else
-    printf '%d' "$n"
   fi
 }
 
